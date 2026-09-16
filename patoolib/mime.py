@@ -133,9 +133,7 @@ Encoding2Mime: dict[str, str] = {
     'xz': "application/x-xz",
     "zstd": "application/zstd",
 }
-Mime2Encoding: dict[str, str] = dict(
-    [(_val, _key) for _key, _val in Encoding2Mime.items()]
-)
+Mime2Encoding: dict[str, str] = {_val: _key for _key, _val in Encoding2Mime.items()}
 
 LegacyMimeType: dict[str, str] = {
     # libmagic before version 5.14 identified .gz files as application/x-gzip

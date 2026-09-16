@@ -40,12 +40,14 @@ def _extract(archive, compression, cmd, format, verbosity, outdir):
     """Extract an LZMA or XZ archive with the lzma Python module."""
     targetname = fileutil.get_single_outfile(outdir, archive)
     try:
-        with lzma.LZMAFile(archive, **_get_lzma_options(format)) as lzmafile:
-            with open(targetname, 'wb') as targetfile:
+        with (
+            lzma.LZMAFile(archive, **_get_lzma_options(format)) as lzmafile,
+            open(targetname, 'wb') as targetfile,
+        ):
+            data = lzmafile.read(READ_SIZE_BYTES)
+            while data:
+                targetfile.write(data)
                 data = lzmafile.read(READ_SIZE_BYTES)
-                while data:
-                    targetfile.write(data)
-                    data = lzmafile.read(READ_SIZE_BYTES)
     except Exception as err:
         msg = f"error extracting {archive} to {targetname}"
         raise util.PatoolError(msg) from err

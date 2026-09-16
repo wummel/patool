@@ -25,12 +25,11 @@ def extract_gzip(archive, compression, cmd, verbosity, interactive, outdir):
     """Extract a GZIP archive with the gzip Python module."""
     targetname = fileutil.get_single_outfile(outdir, archive)
     try:
-        with gzip.GzipFile(archive) as gzipfile:
-            with open(targetname, 'wb') as targetfile:
+        with gzip.GzipFile(archive) as gzipfile, open(targetname, 'wb') as targetfile:
+            data = gzipfile.read(READ_SIZE_BYTES)
+            while data:
+                targetfile.write(data)
                 data = gzipfile.read(READ_SIZE_BYTES)
-                while data:
-                    targetfile.write(data)
-                    data = gzipfile.read(READ_SIZE_BYTES)
     except Exception as err:
         msg = f"error extracting {archive} to {targetname}"
         raise util.PatoolError(msg) from err

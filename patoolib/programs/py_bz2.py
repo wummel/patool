@@ -25,12 +25,11 @@ def extract_bzip2(archive, compression, cmd, verbosity, interactive, outdir):
     """Extract a BZIP2 archive with the bz2 Python module."""
     targetname = fileutil.get_single_outfile(outdir, archive)
     try:
-        with bz2.BZ2File(archive) as bz2file:
-            with open(targetname, 'wb') as targetfile:
+        with bz2.BZ2File(archive) as bz2file, open(targetname, 'wb') as targetfile:
+            data = bz2file.read(READ_SIZE_BYTES)
+            while data:
+                targetfile.write(data)
                 data = bz2file.read(READ_SIZE_BYTES)
-                while data:
-                    targetfile.write(data)
-                    data = bz2file.read(READ_SIZE_BYTES)
     except Exception as err:
         msg = f"error extracting {archive} to {targetname}"
         raise util.PatoolError(msg) from err

@@ -534,7 +534,7 @@ def program_supports_compression(
         # in addition to the commandline option, tar also needs the corresponding compression program
         if util.find_program(compression):
             # the compression program is available for tar
-            if (
+            if (  # noqa: SIM103
                 program == 'tar'
                 and command == 'create'
                 and compression == 'xz'
@@ -690,14 +690,9 @@ def check_program_compression(
     # check if compression is supported
     if program_supports_compression(command, program, exe, compression):
         return True
-    if command == 'create':
-        comp_command = command
-    else:
-        comp_command = 'extract'
+    comp_command = command if command == 'create' else 'extract'
     comp_prog = find_archive_program(compression, comp_command, verbosity=verbosity)
-    if comp_prog:
-        return True
-    return False
+    return bool(comp_prog)
 
 
 def _remove_command_without_password_support(
@@ -1114,11 +1109,8 @@ def _repack_archive(
     tmpdir = fileutil.tmpdir()
     try:
         same_format = format1 == format2 and compression1 and compression2
-        if same_format:
-            # only decompress since the format is the same
-            format = compression1
-        else:
-            format = None
+        # only decompress since the format is the same
+        format = compression1 if same_format else None
         path = _extract_archive(
             archive1,
             verbosity=verbosity,
@@ -1131,11 +1123,8 @@ def _repack_archive(
         olddir = os.getcwd()
         os.chdir(path)
         try:
-            if same_format:
-                # only compress since the format is the same
-                format = compression2
-            else:
-                format = None
+            # only compress since the format is the same
+            format = compression2 if same_format else None
             _create_archive(
                 archive,
                 files,

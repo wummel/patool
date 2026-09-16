@@ -31,14 +31,13 @@ def extract_zstd(archive, compression, cmd, verbosity, interactive, outdir):
     """Extract a ZSTD archive with the zstd Python module."""
     targetname = fileutil.get_single_outfile(outdir, archive)
     try:
-        with zstd.ZstdFile(archive) as zstdfile:
-            with open(targetname, 'wb') as targetfile:
-                if verbosity >= 1:
-                    log.log_info(f"extracting ZstdFile({archive}) to {targetname}")
+        with zstd.ZstdFile(archive) as zstdfile, open(targetname, 'wb') as targetfile:
+            if verbosity >= 1:
+                log.log_info(f"extracting ZstdFile({archive}) to {targetname}")
+            data = zstdfile.read(READ_SIZE_BYTES)
+            while data:
+                targetfile.write(data)
                 data = zstdfile.read(READ_SIZE_BYTES)
-                while data:
-                    targetfile.write(data)
-                    data = zstdfile.read(READ_SIZE_BYTES)
     except Exception as err:
         msg = f"error extracting {archive} to {targetname}"
         raise util.PatoolError(msg) from err
