@@ -62,3 +62,12 @@ uv_version_dev = "0.12.15"
 python-platform = "win32"
 # patool tries to import modules that are only available on Python >= 3.14
 python-version = "3.14"
+
+[tool.uv]
+constraint-dependencies = [
+  # Sphinx currently depends on "docutils>=0.21, <0.23"
+  # Ignore docutils updates in puc (python-update-checker) for now
+  "docutils<0.23",
+]
+# install only packages older than 7 days
+exclude-newer = "7 days"

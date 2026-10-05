@@ -219,9 +219,7 @@ checkratelimit-gh: ## check for rate limiting
 checkoutdated: checkoutdated-gh checkoutdated-py
 
 checkoutdated-py:	## Check for outdated package requirements
-	puc \
-	  --constraint constraints.txt \
-	  check pyproject.toml uv.lock
+	puc check pyproject.toml uv.lock
 
 checkoutdated-gh: checkratelimit-gh	## check for outdated github projects
 # github-check-outdated is a local tool which compares a given version with the latest available github release version
