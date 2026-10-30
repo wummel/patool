@@ -226,7 +226,7 @@ checkoutdated-gh: checkratelimit-gh	## check for outdated github projects
 # see https://gist.github.com/wummel/ef14989766009effa4e262b01096fc8c for an example implementation
 	@echo "Check for outdated Github tools"
 	github-check-outdated astral-sh uv "$(shell uv --version | cut -f2 -d" ")"
-	github-check-outdated python cpython v$(shell python --version | cut -f2 -d" ") '^v3\.14\.[0-9]+$$'
+	github-check-outdated python cpython v$(shell python --version | cut -f2 -d" ") --version-pattern='^v3\.14\.[0-9]+$$'
 
 .PHONY: upgradeoutdated
 upgradeoutdated:	upgradeoutdated-gh upgradeoutdated-py
@@ -235,7 +235,7 @@ upgradeoutdated:	upgradeoutdated-gh upgradeoutdated-py
 upgradeoutdated-gh:	checkratelimit-gh ## upgrade github project versions
 	sed -i -e 's/uv_version_dev = ".*"/uv_version_dev = "$(shell github-check-outdated astral-sh uv 0 | cut -f4 -d" ")"/' pyproject.toml
 	sed -i -e 's/ version: ".*"/ version: "$(shell github-check-outdated astral-sh uv 0 | cut -f4 -d" ")"/' .github/workflows/python-package.yml
-	sed -i -e 's/python_version_dev = ".*"/python_version_dev = "$(shell github-check-outdated python cpython 0 '^v3\.14\.[0-9]+$$' | cut -f4 -d" " | cut -b2-)"/' pyproject.toml
+	sed -i -e 's/python_version_dev = ".*"/python_version_dev = "$(shell github-check-outdated python cpython 0 --version-pattern='^v3\.14\.[0-9]+$$' | cut -f4 -d" " | cut -b2-)"/' pyproject.toml
 	$(MAKE) init
 
 .PHONY: upgradeoutdated-py
@@ -252,6 +252,10 @@ upgradeoutdated-py:	## upgrade dependencies in pyproject.toml and uv.lock
 .PHONY: test
 test: ## run tests
 	uv run --isolated -- pytest $(PYTESTOPTS) $(TESTOPTS) $(TESTS)
+
+.PHONY: test-act
+test-act: ## run github workflow with act on local system
+	act push -P ubuntu-24.04=catthehacker/ubuntu:act-latest
 
 .PHONY: typecheck
 typecheck:	## run the ty type checker
