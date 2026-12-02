@@ -643,7 +643,7 @@ def find_archive_program(
                     continue
                 if format == 'compress' and not util.p7zip_supports_compress(program):
                     continue
-            elif program == 'arc':
+            elif program == 'arc':  # noqa: SIM102
                 # arc program supports either ARC or FREEARC formats
                 # find out if it's the one we need
                 if util.get_arc_format(exe) != format:
