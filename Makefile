@@ -233,9 +233,9 @@ upgradeoutdated:	upgradeoutdated-gh upgradeoutdated-py
 
 .PHONY: upgradeoutdated-gh
 upgradeoutdated-gh:	checkratelimit-gh ## upgrade github project versions
-	sed -i -e 's/uv_version_dev = ".*"/uv_version_dev = "$(shell github-check-outdated astral-sh uv 0 | cut -f4 -d" ")"/' pyproject.toml
-	sed -i -e 's/ version: ".*"/ version: "$(shell github-check-outdated astral-sh uv 0 | cut -f4 -d" ")"/' .github/workflows/python-package.yml
-	sed -i -e 's/python_version_dev = ".*"/python_version_dev = "$(shell github-check-outdated python cpython 0 --version-pattern='^v3\.14\.[0-9]+$$' | cut -f4 -d" " | cut -b2-)"/' pyproject.toml
+	sed -i -e 's/uv_version_dev = ".*"/uv_version_dev = "$(shell github-check-outdated astral-sh uv 0 | tail -1 | cut -f6 -d" ")"/' pyproject.toml
+	sed -i -e 's/ version: ".*"/ version: "$(shell github-check-outdated astral-sh uv 0 | tail -1 | cut -f6 -d" ")"/' .github/workflows/python-package.yml
+	sed -i -e 's/python_version_dev = ".*"/python_version_dev = "$(shell github-check-outdated python cpython 0 --version-pattern='^v3\.14\.[0-9]+$$' | tail -1 | cut -f6 -d" ")"/' pyproject.toml
 	$(MAKE) init
 
 .PHONY: upgradeoutdated-py
