@@ -1,6 +1,6 @@
 [project]
 name = "patool"
-version = "4.1.0"
+version = "5.0.0"
 requires-python = ">=3.12"
 dependencies = []
 # these values are set by setup.py

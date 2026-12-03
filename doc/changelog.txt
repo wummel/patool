@@ -1,3 +1,16 @@
+5.0.0 (released xx.xx.xxxx)
+  * [Security] The commands "patool search" and "patool diff" refuse to run
+    on archives which contain symbolic links or special device files.
+  * [Security] Use "--" to terminate option parsing for grep and diff for
+    the commands "patool search" and "patool diff".
+  * [Security] Replace passwords in log output when using the --password option.
+  * [Security] Inspect archive members when extracting zip archives with the
+    Python zipfile module. Do not extract files pointing outside the extraction directory.
+  * [Security] Only change ownership of regular files when making extracted files user readable,
+    ignore all other ones (ie. symlinks or device files).
+  * [Feature] Use "grep -I" when comparing archive files with "patool diff".
+    These commands are calling external tools "grep" and "diff"
+
 4.1.0 (released 04.09.2026)
   * [Bugfix] Add more invalid characters for Windows filenames.
   * [Security] Require Python >= 3.12 in order to use Pythons
