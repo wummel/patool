@@ -664,6 +664,7 @@ def find_archive_program(
             Encoding2Mime[compression],
             command,
             program=program,
+            password=password,
             verbosity=verbosity,
         )
 
