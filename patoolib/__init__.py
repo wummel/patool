@@ -1298,7 +1298,7 @@ def test_archive(
     fileutil.check_existing_filename(archive)
     if verbosity >= 0:
         log.log_info(f"Testing {archive} ...")
-    res = _handle_archive(
+    _handle_archive(
         archive,
         'test',
         verbosity=verbosity,
@@ -1309,7 +1309,6 @@ def test_archive(
     )
     if verbosity >= 0:
         log.log_info("... tested ok.")
-    return res
 
 
 def create_archive(
