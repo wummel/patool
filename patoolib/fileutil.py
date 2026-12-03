@@ -226,3 +226,40 @@ def is_within_directory(directory, target):
         return os.path.commonpath([abs_directory, abs_target]) == abs_directory
     except ValueError:
         return False
+
+
+def check_member_path(outdir: str, member_names: Sequence[str]) -> int:
+    """Check that extracted member names stay inside outdir.
+
+    Each member name is resolved relative to outdir. Names that are absolute,
+    contain ".." components that escape outdir, are symbolic links or are
+    special files (FIFOs, devices) are rejected with a PatoolError. This
+    protects against archive path traversal ("zip slip") and link-based
+    escapes.
+
+    @return: number of checked member names
+    @raises: PatoolError on the first unsafe member
+    """
+    checked = 0
+    for name in member_names:
+        if os.path.isabs(name):
+            raise PatoolError(
+                f"archive member `{name}' has an absolute path, refusing to extract"
+            )
+        target = os.path.join(outdir, name)
+        if not is_within_directory(outdir, os.path.normpath(target)):
+            raise PatoolError(
+                f"archive member `{name}' is outside the extraction directory, refusing to extract"
+            )
+        if os.path.lexists(target):
+            try:
+                if _is_unsafe_entry(target):
+                    raise PatoolError(
+                        f"archive member `{name}' is a symbolic link or special file, refusing to extract"
+                    )
+            except OSError as err:
+                raise PatoolError(
+                    f"cannot check archive member `{name}': {err}"
+                ) from err
+        checked += 1
+    return checked

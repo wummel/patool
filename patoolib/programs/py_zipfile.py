@@ -14,7 +14,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """Archive commands for the zipfile Python module."""
 
-from .. import util
+from .. import util, fileutil
 import zipfile
 import os
 
@@ -46,7 +46,11 @@ def extract_zip(
         if password:
             password = password.encode()
         with zipfile.ZipFile(archive) as zfile:
+            # guard against path traversal before extracting anything
+            fileutil.check_member_path(outdir, zfile.namelist())
             zfile.extractall(outdir, pwd=password)
+    except util.PatoolError:
+        raise
     except Exception as err:
         raise util.PatoolError(f"error extracting {archive}") from err
     return

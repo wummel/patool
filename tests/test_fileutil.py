@@ -17,6 +17,7 @@
 import unittest
 import os
 from patoolib import fileutil
+from patoolib.util import PatoolError
 
 
 class UtilTest(unittest.TestCase):
@@ -72,3 +73,34 @@ class UtilTest(unittest.TestCase):
         self.assertFalse(fileutil.is_within_directory(dest, member))
         member = os.path.join("outputdir", "test.txt")
         self.assertTrue(fileutil.is_within_directory(dest, member))
+
+    def test_check_member_path_ok(self):
+        """Regular relative member names are accepted."""
+        outdir = fileutil.tmpdir()
+        try:
+            self.assertEqual(
+                fileutil.check_member_path(outdir, ["a.txt", "sub/b.txt"]), 2
+            )
+        finally:
+            fileutil.rmtree(outdir)
+
+    def test_check_member_path_rejects(self):
+        """Absolute and escaping member names are rejected."""
+        outdir = fileutil.tmpdir()
+        try:
+            for name in ("/etc/passwd", "../evil", "a/../../evil"):
+                with self.subTest(name=name):
+                    self.assertRaises(
+                        PatoolError, fileutil.check_member_path, outdir, [name]
+                    )
+        finally:
+            fileutil.rmtree(outdir)
+
+    def test_check_member_path_rejects_symlink(self):
+        """An existing symlink as member target is rejected."""
+        outdir = fileutil.tmpdir()
+        try:
+            os.symlink("/etc", os.path.join(outdir, "link"))
+            self.assertRaises(PatoolError, fileutil.check_member_path, outdir, ["link"])
+        finally:
+            fileutil.rmtree(outdir)
