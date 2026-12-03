@@ -20,6 +20,7 @@ __pycache__
 /todo.txt.bak
 /done.txt
 /report.txt
+/temp
 
 # local development files
 /bin
