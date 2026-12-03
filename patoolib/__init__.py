@@ -983,10 +983,12 @@ def _handle_archive(
         archive, compression, program, verbosity, interactive, password=password
     )
     if cmdlist:
+        run_archive_cmdlist(cmdlist, verbosity=verbosity, interactive=interactive)
+    else:
         # an empty command list means the get_archive_cmdlist() function
         # already handled the command (e.g. when it's a builtin Python
         # function)
-        run_archive_cmdlist(cmdlist, verbosity=verbosity, interactive=interactive)
+        pass
 
 
 def get_patool_program_module(program):
