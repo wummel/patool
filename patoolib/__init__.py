@@ -26,6 +26,7 @@ import inspect
 import os
 import shutil
 import importlib
+import stat
 import subprocess
 from collections.abc import Sequence, Callable
 
@@ -1032,6 +1033,37 @@ def get_archive_cmdlist_func(program: str, command: str, format: str) -> Callabl
     return check_for_password_before_cmdlist_func_call
 
 
+def _reject_links_in_tree(path: str) -> None:
+    """Reject symbolic links and special files below path.
+
+    Extractor output is searched or compared with external tools. Links can
+    point outside the extraction directory, so refuse to run those tools on a
+    tree that contains any link or special file.
+    """
+    walk_root = os.path.realpath(path)
+    for root, dirs, files in os.walk(path, followlinks=False):
+        for name in dirs + files:
+            full = os.path.join(root, name)
+            try:
+                st_mode = os.lstat(full).st_mode
+            except OSError as err:
+                raise util.PatoolError(f"cannot stat `{full}': {err}") from err
+            if stat.S_ISLNK(st_mode):
+                raise util.PatoolError(
+                    f"archive contains symbolic link `{full}', refusing to process it"
+                )
+            if not (stat.S_ISREG(st_mode) or stat.S_ISDIR(st_mode)):
+                raise util.PatoolError(
+                    f"archive contains special file `{full}', refusing to process it"
+                )
+            if stat.S_ISDIR(st_mode) and not fileutil.is_within_directory(
+                walk_root, full
+            ):
+                raise util.PatoolError(
+                    f"archive directory `{full}' is outside the extraction directory"
+                )
+
+
 def _diff_archives(
     archive1: str, archive2: str, verbosity: int = 0, interactive: bool = True
 ) -> int:
@@ -1048,10 +1080,12 @@ def _diff_archives(
     tmpdir1 = fileutil.tmpdir()
     try:
         path1 = _extract_archive(archive1, outdir=tmpdir1, verbosity=-1)
+        _reject_links_in_tree(tmpdir1)
         entries1 = os.listdir(tmpdir1)
         tmpdir2 = fileutil.tmpdir()
         try:
             path2 = _extract_archive(archive2, outdir=tmpdir2, verbosity=-1)
+            _reject_links_in_tree(tmpdir2)
             entries2 = os.listdir(tmpdir2)
             if len(entries1) == 1 and len(entries2) == 1:
                 # when both archives only have one single entry, compare those
@@ -1061,7 +1095,9 @@ def _diff_archives(
                 diffpath1 = path1
                 diffpath2 = path2
             return util.run_checked(
-                [diff, "-urN", diffpath1, diffpath2], verbosity=1, ret_ok=(0, 1)
+                [diff, "-urN", "--", diffpath1, diffpath2],
+                verbosity=1,
+                ret_ok=(0, 1),
             )
         finally:
             fileutil.rmtree(tmpdir2)
@@ -1084,8 +1120,17 @@ def _search_archive(
     tmpdir = fileutil.tmpdir()
     try:
         path = _extract_archive(archive, outdir=tmpdir, verbosity=-1, password=password)
+        _reject_links_in_tree(tmpdir)
+        if not fileutil.is_within_directory(tmpdir, path):
+            msg = f"extracted path `{path}' is outside the temporary directory"
+            raise util.PatoolError(msg)
+        # -I skips binary files, -- terminates option parsing and -e already
+        # protects a pattern starting with "-"
         return util.run_checked(
-            [grep, "-r", "-e", pattern, "."], ret_ok=(0, 1), verbosity=1, cwd=path
+            [grep, "-r", "-I", "-e", pattern, "--", "."],
+            ret_ok=(0, 1),
+            verbosity=1,
+            cwd=path,
         )
     finally:
         fileutil.rmtree(tmpdir)
