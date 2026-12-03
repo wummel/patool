@@ -183,12 +183,39 @@ def make_dir_readable(filename: str) -> None:
 def make_user_readable(directory: str) -> None:
     """Make all files in given directory user readable. Also recurse into
     subdirectories.
+    Symbolic links and special files are skipped, and subdirectories that
+    resolve outside the given directory are not traversed so that chmod()
+    cannot be applied to files outside the extraction directory.
     """
-    for root, dirs, files in os.walk(directory, onerror=log_error):
+    root_dir = os.path.realpath(directory)
+    for root, dirs, files in os.walk(directory, onerror=log_error, followlinks=False):
         for filename in files:
+            try:
+                if _is_unsafe_entry(os.path.join(root, filename)):
+                    continue
+            except OSError:
+                continue
             make_file_readable(os.path.join(root, filename))
         for dirname in dirs:
-            make_dir_readable(os.path.join(root, dirname))
+            dirpath = os.path.join(root, dirname)
+            try:
+                if _is_unsafe_entry(dirpath):
+                    continue
+            except OSError:
+                continue
+            if not is_within_directory(root_dir, dirpath):
+                continue
+            make_dir_readable(dirpath)
+
+
+def _is_unsafe_entry(path: str) -> bool:
+    """Return True if path is a symbolic link or a special file (FIFO,
+    device, socket) rather than a regular file or directory. Such entries can
+    point outside an extraction directory and must not be followed or
+    modified.
+    """
+    st_mode = os.lstat(path).st_mode
+    return not (stat.S_ISREG(st_mode) or stat.S_ISDIR(st_mode))
 
 
 def is_within_directory(directory, target):
