@@ -45,6 +45,45 @@ def run_under_pythonw() -> bool:
     )
 
 
+# Option prefixes whose following value is a secret (archive passwords).
+# Matched case-insensitively against each argv token.
+SecretOptionPrefixes: tuple[str, ...] = ('-p', '-pwd', '-password')
+
+
+def redact_secrets(cmd: Sequence[str]) -> list[str]:
+    """Return a copy of cmd with password option values masked.
+
+    This prevents passwords (for example "-pmypass", "-P mypass" or
+    "-pwd mypass") from being written to logs that may be shared or stored.
+    """
+    redacted = []
+    hide_next = False
+    for arg in cmd:
+        if hide_next:
+            redacted.append('***')
+            hide_next = False
+            continue
+        lowered = arg.lower()
+        if lowered in ('-p', '-pwd', '-password'):
+            # password is passed as the following separate argument
+            redacted.append(arg)
+            hide_next = True
+            continue
+        prefix = next(
+            (
+                p
+                for p in SecretOptionPrefixes
+                if lowered.startswith(p) and len(arg) > len(p)
+            ),
+            None,
+        )
+        if prefix is not None and not arg.startswith('--'):
+            redacted.append(arg[: len(prefix)] + '***')
+            continue
+        redacted.append(arg)
+    return redacted
+
+
 def run(
     cmd: Sequence[str], verbosity: int = 0, interactive: bool = True, **kwargs
 ) -> int:
@@ -52,7 +91,7 @@ def run(
     @return: command return code
     """
     if verbosity >= 0:
-        info = " ".join(map(repr, cmd))
+        info = " ".join(map(repr, redact_secrets(cmd)))
         log_info(f"running {info}")
     if run_under_pythonw():
         # prevent opening of additional consoles when running with pythonw.exe
@@ -85,7 +124,7 @@ def run_checked(
     """Run command and raise PatoolError on error."""
     retcode = run(cmd, interactive=interactive, **kwargs)
     if retcode not in ret_ok:
-        msg = f"Command `{cmd}' returned non-zero exit status {retcode}"
+        msg = f"Command `{redact_secrets(cmd)}' returned non-zero exit status {retcode}"
         raise PatoolError(msg)
     return retcode
 

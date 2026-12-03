@@ -55,3 +55,23 @@ class UtilTest(unittest.TestCase):
         self.assertEqual(util.strlist_with_or(alist), "test1 or test2")
         alist = ["test1", "test2", "test3"]
         self.assertEqual(util.strlist_with_or(alist), "test1, test2 or test3")
+
+    def test_redact_secrets(self):
+        """Test util.redact_secrets()"""
+        self.assertEqual(
+            util.redact_secrets(["7z", "x", "-psecret", "a.7z"]),
+            ["7z", "x", "-p***", "a.7z"],
+        )
+        self.assertEqual(
+            util.redact_secrets(["unzip", "-P", "secret", "a.zip"]),
+            ["unzip", "-P", "***", "a.zip"],
+        )
+        self.assertEqual(
+            util.redact_secrets(["unalz", "-pwd", "secret", "a.alz"]),
+            ["unalz", "-pwd", "***", "a.alz"],
+        )
+        # no secret, unchanged
+        self.assertEqual(
+            util.redact_secrets(["tar", "--extract", "a.tar"]),
+            ["tar", "--extract", "a.tar"],
+        )
