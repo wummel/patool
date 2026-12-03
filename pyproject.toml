@@ -40,7 +40,7 @@ dev = [
   # reformat toml files
   "tombi==1.11.3",
   # for python type checking
-  "ty==0.0.110",
+  "ty==0.0.111",
   # for generating a Python .whl file
   "wheel==0.48.0",
   # for auditing github actions
