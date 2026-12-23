@@ -16,6 +16,9 @@
     and --no-same-permissions options.
   * [Security] Make sure that the original filename stored in gzip archive headers does
     not point outside the extraction directory.
+  * [Security] Do not use a shell to run archive programs anymore. Archive file names
+    are passed directly as arguments, and input/output redirection is handled without
+    a shell, preventing shell command injection.
 
 4.1.0 (released 04.09.2026)
   * [Bugfix] Add more invalid characters for Windows filenames.

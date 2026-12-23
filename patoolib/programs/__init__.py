@@ -15,7 +15,7 @@
 """Standard archive functions for singlefile archives."""
 
 from collections.abc import Sequence
-from .. import fileutil, util
+from .. import fileutil
 
 
 def extract_singlefile_standard(
@@ -25,16 +25,14 @@ def extract_singlefile_standard(
     verbosity: int,
     interactive: bool,
     outdir: str,
-) -> tuple[Sequence[str], dict[str, bool]]:
+) -> tuple[Sequence[str], dict[str, str]]:
     """Standard routine to extract a singlefile archive (like gzip)."""
-    cmdlist = [util.shell_quote(cmd)]
+    cmdlist = [cmd]
     if verbosity > 1:
         cmdlist.append('-v')
     outfile = fileutil.get_single_outfile(outdir, archive)
-    cmdlist.extend(
-        ['-c', '-d', '--', util.shell_quote(archive), '>', util.shell_quote(outfile)]
-    )
-    return (cmdlist, {'shell': True})
+    cmdlist.extend(['-c', '-d', '--', archive])
+    return (cmdlist, {'stdout_file': outfile})
 
 
 def test_singlefile_standard(
@@ -55,12 +53,11 @@ def create_singlefile_standard(
     verbosity: int,
     interactive: bool,
     filenames: Sequence[str],
-) -> tuple[Sequence[str], dict[str, bool]]:
+) -> tuple[Sequence[str], dict[str, str]]:
     """Standard routine to create a singlefile archive (like gzip)."""
-    cmdlist = [util.shell_quote(cmd)]
+    cmdlist = [cmd]
     if verbosity > 1:
         cmdlist.append('-v')
     cmdlist.extend(['-c', '--'])
-    cmdlist.extend([util.shell_quote(x) for x in filenames])
-    cmdlist.extend(['>', util.shell_quote(archive)])
-    return (cmdlist, {'shell': True})
+    cmdlist.extend(filenames)
+    return (cmdlist, {'stdout_file': archive})
