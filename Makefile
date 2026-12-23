@@ -115,7 +115,7 @@ release: distclean releasecheck ## release a new version of patool
 	$(MAKE) dist release-gh release-pypi release-homepage github-issues
 
 .PHONY: releasecheck
-releasecheck: update-webmeta checkchangelog lint test typecheck checkgit ## check that repo is ready for release
+releasecheck: update-webmeta checkchangelog lint test checkgit ## check that repo is ready for release
 
 .PHONY: checkgit
 checkgit: ## check that git changes are all committed on the main branch
@@ -180,11 +180,15 @@ checkchangelog: ## check changelog before release
 ############ Linting and syntax checks ############
 
 .PHONY: lint
-lint: lint-py lint-md lint-sh ## run various linters
+lint: lint-py lint-pytytes lint-md lint-sh ## run various linters
 
 .PHONY: lint-py
 lint-py:	## lint python files
 	ruff check $(PY_FILES_DIRS)
+
+.PHONY: lint-pytypes
+lint-pytypes:	## run the ty type checker
+	ty check
 
 .PHONY: lint-md
 lint-md:	## lint markdown files
@@ -256,10 +260,6 @@ test: ## run tests
 .PHONY: test-act
 test-act: ## run github workflow with act on local system
 	act push -P ubuntu-24.04=catthehacker/ubuntu:act-latest
-
-.PHONY: typecheck
-typecheck:	## run the ty type checker
-	ty check
 
 ############ Documentation ############
 
