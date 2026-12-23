@@ -788,9 +788,15 @@ def move_outdir_orphan(outdir: str) -> tuple[bool, str]:
     entries = os.listdir(outdir)
     if len(entries) == 1:
         src = os.path.join(outdir, entries[0])
+        if os.path.islink(src):
+            return (False, f"source entry {src!r} is a link")
+        if not (os.path.isfile(src) or os.path.isdir(src)):
+            return (False, f"source entry {src!r} is not a regular file or directory")
         dst = os.path.join(os.path.dirname(outdir), entries[0])
-        if os.path.exists(dst) or os.path.islink(dst):
-            return (False, "local file exists")
+        if os.path.exists(dst):
+            return (False, f"destination {dst!r} exists")
+        if os.path.islink(dst):
+            return (False, f"destination {dst!r} is a link")
         shutil.move(src, dst)
         os.rmdir(outdir)
         return (True, entries[0])
