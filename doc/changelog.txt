@@ -10,6 +10,7 @@
     ignore all other ones (ie. symlinks or device files).
   * [Feature] Use "grep -I" when comparing archive files with "patool diff".
     These commands are calling external tools "grep" and "diff"
+  * [Bugfix] Allow password for the repack command.
 
 4.1.0 (released 04.09.2026)
   * [Bugfix] Add more invalid characters for Windows filenames.
