@@ -180,7 +180,7 @@ checkchangelog: ## check changelog before release
 ############ Linting and syntax checks ############
 
 .PHONY: lint
-lint: lint-py lint-pytytes lint-md lint-sh ## run various linters
+lint: lint-py lint-pytypes lint-md lint-sh ## run various linters
 
 .PHONY: lint-py
 lint-py:	## lint python files
