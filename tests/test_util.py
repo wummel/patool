@@ -35,6 +35,7 @@ class UtilTest(unittest.TestCase):
     def test_quote_unix(self):
         """Test util.shell_quote_unix()"""
         self.assertEqual(util.shell_quote_unix("a b"), "'a b'")
+        self.assertRaises(ValueError, util.shell_quote_unix, "fi\x00le")
 
     def test_quote_nt(self):
         """Test util.shell_quote_nt()"""

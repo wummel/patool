@@ -145,6 +145,10 @@ def shell_quote(value: str) -> str:
 
 def shell_quote_unix(value: str) -> str:
     """Quote argument for Unix system, suitable for filename creation."""
+    illegal_chars = '\x00'
+    for c in illegal_chars:
+        if c in value:
+            raise ValueError(f"Cannot quote invalid character {c} in value {value!r}")
     value = value.replace("'", r"'\''")
     return f"'{value}'"
 
