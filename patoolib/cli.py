@@ -284,6 +284,7 @@ def create_argparser() -> argparse.ArgumentParser:
     parser_repack = subparsers.add_parser(
         'repack', help='repack an archive to a different format'
     )
+    parser_repack.add_argument('--password', help="password for encrypted files")
     parser_repack.add_argument('archive_src', help='source archive file')
     parser_repack.add_argument('archive_dst', help='target archive file')
     # diff

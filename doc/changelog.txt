@@ -11,6 +11,7 @@
   * [Feature] Use "grep -I" when comparing archive files with "patool diff".
     These commands are calling external tools "grep" and "diff"
   * [Bugfix] Allow password for the repack command.
+  * [Bugfix] Added missing --password option to the "patool repack" command.
   * [Security] Do not preserve file ownership or setuid/setgid permissions when
     extracting tar archives with "tar", "bsdtar" or "star" by using --no-same-owner
     and --no-same-permissions options.
