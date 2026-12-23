@@ -47,7 +47,12 @@ def run_under_pythonw() -> bool:
 
 # Option prefixes whose following value is a secret (archive passwords).
 # Matched case-insensitively against each argv token.
-SecretOptionPrefixes: tuple[str, ...] = ('-p', '-pwd', '-password')
+SecretOptionPrefixes: tuple[str, ...] = (
+    '-p',
+    '-pwd',
+    '-password',
+    '-g',  # see arj
+)
 
 
 def redact_secrets(cmd: Sequence[str]) -> list[str]:
