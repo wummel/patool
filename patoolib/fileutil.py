@@ -110,6 +110,8 @@ def is_same_file(filename1: str, filename2: str) -> bool:
     the same file anyway. Reason is that network filesystems can create
     different paths to the same physical file.
     """
+    if not os.path.exists(filename1) or not os.path.exists(filename2):
+        return False
     if filename1 == filename2:
         return True
     if os.name == 'posix':
