@@ -39,3 +39,4 @@ extract_compress = _extract
 extract_zoo = _extract
 extract_lzh = _extract
 extract_dms = _extract
+extract_ace = _extract
