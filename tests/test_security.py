@@ -20,6 +20,7 @@ import unittest
 import zlib
 from patoolib import extract_archive, fileutil, util
 from patoolib.programs import gzip
+from . import needs_program
 
 
 def make_gzip_with_name(filename, content, outfile):
@@ -67,6 +68,7 @@ class SecurityTest(unittest.TestCase):
         self.assertNotIn(">", cmdlist)
         self.assertFalse(os.path.exists(marker))
 
+    @needs_program('gzip')
     def test_gzip_original_filename_shell_injection_end_to_end(self):
         """Extracting a malicious gzip archive does not run a shell command."""
         archive = os.path.join(self.tmpdir, "evil.gz")
