@@ -12,7 +12,12 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-"""Archive commands for the arc program."""
+"""Archive commands for the arc program.
+Note: arc has errors with long archive filenames. This is intentional,
+see the manual of arc.
+So there might be errors when extracting arc archives that have a long filename,
+eg. when patool tests are running inside a directory with long path name.
+"""
 
 import os
 from ..util import PatoolError
