@@ -172,6 +172,7 @@ def guess_mime_file(filename: str) -> tuple[str | None, str | None]:
     @return: tuple (mime, encoding)
     """
     mime, encoding = None, None
+    file_prog = None
     if os.path.isfile(filename):
         file_prog = find_program("file")
         if file_prog is not None:
@@ -186,6 +187,7 @@ def guess_mime_file(filename: str) -> tuple[str | None, str | None]:
     if mime in Mime2Encoding:
         # try to look inside compressed archives
         mime2 = None
+        outparts = []
         if file_prog is not None:
             cmd = [
                 file_prog,
