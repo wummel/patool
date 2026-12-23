@@ -40,9 +40,7 @@ class UtilTest(unittest.TestCase):
     def test_quote_nt(self):
         """Test util.shell_quote_nt()"""
         self.assertEqual(util.shell_quote_nt("a b"), '"a b"')
-        for c in '&()^!':
-            self.assertEqual(util.shell_quote_nt(f"a{c}{c} b"), f'"a{c}{c} b"')
-        for c in '%"<>|?*\t\n\\':
+        for c in '%&()^!"<>|?*\t\n\\':
             self.assertRaises(ValueError, util.shell_quote_nt, f"file{c}")
 
     def test_strlist_with_or(self):
