@@ -804,7 +804,9 @@ def move_outdir_orphan(outdir: str) -> tuple[bool, str]:
 
 
 def run_archive_cmdlist(
-    archive_cmdlist: Sequence[str] | tuple[Sequence[str], dict],
+    archive_cmdlist: Sequence[str]
+    | tuple[Sequence[str], dict]
+    | tuple[Sequence[tuple[Sequence[str], dict]], dict],
     verbosity: int = 0,
     interactive: bool = True,
 ) -> int:
@@ -817,6 +819,14 @@ def run_archive_cmdlist(
         cmdlist, runkwargs = archive_cmdlist
     else:
         cmdlist, runkwargs = archive_cmdlist, {}
+    if runkwargs.pop('pipeline', False):
+        # a pipeline is a list of (argv, kwargs) stages
+        return util.run_checked_pipeline(
+            cmdlist,  # ty: ignore[invalid-argument-type]
+            verbosity=verbosity,
+            interactive=interactive,
+            **runkwargs,  # ty: ignore[invalid-argument-type]
+        )
     return util.run_checked(
         cmdlist,
         verbosity=verbosity,

@@ -14,6 +14,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """Utility functions."""
 
+import contextlib
 import functools
 import os
 import re
@@ -93,6 +94,11 @@ def run(
     cmd: Sequence[str], verbosity: int = 0, interactive: bool = True, **kwargs
 ) -> int:
     """Run command without error checking.
+
+    The kwargs may contain the special redirection keys ``stdin_file`` and
+    ``stdout_file`` which redirect standard input/output to the given file
+    paths. This avoids using a shell for input/output redirection, so
+    untrusted filenames are never interpreted by a shell.
     @return: command return code
     """
     if verbosity >= 0:
@@ -103,23 +109,26 @@ def run(
         kwargs["creationflags"] = (
             subprocess.CREATE_NO_WINDOW  # pytype: disable=module-attr
         )
-    if not interactive:
+    stdin_file = kwargs.pop("stdin_file", None)
+    stdout_file = kwargs.pop("stdout_file", None)
+    if not interactive and stdin_file is None:
         # try to prevent hangs for programs requiring input
         kwargs["input"] = ""
-    if verbosity < 1:
+    if verbosity < 1 and stdout_file is None:
         # hide command output on stdout
         kwargs['stdout'] = subprocess.DEVNULL
     if verbosity < -1:
-        # hide command output on stdout
+        # hide command output on stderr
         kwargs['stderr'] = subprocess.DEVNULL
-    if kwargs:
-        if verbosity > 0:
-            info = ", ".join(f"{k}={v!r}" for k, v in kwargs.items())
-            log_info(f"    with {info}")
-        if kwargs.get("shell"):
-            # for shell calls the command must be a string
-            cmd = " ".join(cmd)
-    res = subprocess.run(cmd, check=False, **kwargs)
+    if kwargs and verbosity > 0:
+        info = ", ".join(f"{k}={v!r}" for k, v in kwargs.items())
+        log_info(f"    with {info}")
+    with contextlib.ExitStack() as stack:
+        if stdin_file is not None:
+            kwargs['stdin'] = stack.enter_context(open(stdin_file, "rb"))
+        if stdout_file is not None:
+            kwargs['stdout'] = stack.enter_context(open(stdout_file, "wb"))
+        res = subprocess.run(cmd, check=False, **kwargs)
     return res.returncode
 
 
@@ -134,36 +143,78 @@ def run_checked(
     return retcode
 
 
-def shell_quote(value: str) -> str:
-    """Quote all shell metacharacters in given string value with strong
-    (i.e. single) quotes, handling the single quote especially.
+def run_pipeline(
+    stages: Sequence[tuple[Sequence[str], dict]],
+    verbosity: int = 0,
+    interactive: bool = True,
+) -> int:
+    """Run a pipeline of commands without a shell.
+
+    Each stage is a (argv, kwargs) tuple. The standard output of each stage
+    is connected to the standard input of the following stage. The last
+    stage may redirect its output to a file with the ``stdout_file`` kwarg,
+    and the first stage may read its input from a file with ``stdin_file``.
+    @return: exit code of the last stage
     """
-    if os.name == 'nt':
-        return shell_quote_nt(value)
-    return shell_quote_unix(value)
+    processes: list[subprocess.Popen] = []
+    last_idx = len(stages) - 1
+    with contextlib.ExitStack() as stack:
+        prev_stdout = None
+        for idx, (argv, stage_opts) in enumerate(stages):
+            if verbosity >= 0:
+                info = " ".join(map(repr, redact_secrets(argv)))
+                log_info(f"running {info}")
+            stage_kwargs = dict(stage_opts)
+            if run_under_pythonw():
+                stage_kwargs["creationflags"] = (
+                    subprocess.CREATE_NO_WINDOW  # pytype: disable=module-attr
+                )
+            stdin_file = stage_kwargs.pop("stdin_file", None)
+            stdout_file = stage_kwargs.pop("stdout_file", None)
+            if idx > 0:
+                # read from the previous stage
+                stage_kwargs["stdin"] = prev_stdout
+            elif stdin_file is not None:
+                stage_kwargs["stdin"] = stack.enter_context(open(stdin_file, "rb"))
+            elif not interactive:
+                stage_kwargs["stdin"] = subprocess.DEVNULL
+            if idx < last_idx:
+                # pipe the output to the next stage
+                stage_kwargs["stdout"] = subprocess.PIPE
+            elif stdout_file is not None:
+                stage_kwargs["stdout"] = stack.enter_context(open(stdout_file, "wb"))
+            elif verbosity < 1:
+                stage_kwargs["stdout"] = subprocess.DEVNULL
+            if verbosity < -1:
+                stage_kwargs["stderr"] = subprocess.DEVNULL
+            proc = subprocess.Popen(argv, **stage_kwargs)
+            processes.append(proc)
+            if prev_stdout is not None:
+                # close the parent's copy of the previous stage's stdout
+                prev_stdout.close()
+            prev_stdout = proc.stdout if idx < last_idx else None
+        # wait for all stages to finish and return the last stage's exit code
+        for proc in processes[:-1]:
+            proc.wait()
+        return processes[-1].wait()
 
 
-def shell_quote_unix(value: str) -> str:
-    """Quote argument for Unix system, suitable for filename creation."""
-    illegal_chars = '\x00'
-    for c in illegal_chars:
-        if c in value:
-            raise ValueError(f"Cannot quote invalid character {c} in value {value!r}")
-    value = value.replace("'", r"'\''")
-    return f"'{value}'"
-
-
-def shell_quote_nt(value: str) -> str:
-    """Quote argument for Windows systems, suitable for filename creation."""
-    illegal_chars = '%&()^!"<>|?*\t\n'
-    for c in illegal_chars:
-        if c in value:
-            raise ValueError(f"Cannot quote invalid character {c} in value {value!r}")
-    if value.endswith("\\"):
-        raise ValueError(f"Cannot quote invalid ending backslash in value {value!r}")
-    quoted_value = value
-    # finally wrap in double quotes
-    return f'"{quoted_value}"'
+def run_checked_pipeline(
+    stages: Sequence[tuple[Sequence[str], dict]],
+    ret_ok: Sequence[int] = (0,),
+    interactive: bool = True,
+    **kwargs,
+) -> int:
+    """Run a pipeline and raise PatoolError on error."""
+    retcode = run_pipeline(stages, interactive=interactive, **kwargs)
+    if retcode not in ret_ok:
+        msg = "Command `"
+        msg += " | ".join(
+            " ".join(map(repr, redact_secrets(argv))) for argv, _ in stages
+        )
+        msg += f"' returned non-zero exit status {retcode}"
+        raise PatoolError(msg)
+    return retcode
 
 
 def p7zip_supports_rar(program: str) -> bool:

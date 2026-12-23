@@ -11,11 +11,15 @@
   * [Feature] Use "grep -I" when comparing archive files with "patool diff".
     These commands are calling external tools "grep" and "diff"
   * [Bugfix] Allow password for the repack command.
+  * [Bugfix] Added missing --password option to the "patool repack" command.
   * [Security] Do not preserve file ownership or setuid/setgid permissions when
     extracting tar archives with "tar", "bsdtar" or "star" by using --no-same-owner
     and --no-same-permissions options.
   * [Security] Make sure that the original filename stored in gzip archive headers does
     not point outside the extraction directory.
+  * [Security] Do not use a shell to run archive programs anymore. Archive file names
+    are passed directly as arguments, and input/output redirection is handled without
+    a shell, preventing shell command injection.
 
 4.1.0 (released 04.09.2026)
   * [Bugfix] Add more invalid characters for Windows filenames.

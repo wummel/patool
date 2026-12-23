@@ -12,7 +12,7 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-"""Test security hardening of shell based archive commands."""
+"""Test security hardening of archive commands against shell injection."""
 
 import os
 import struct
@@ -46,7 +46,7 @@ class SecurityTest(unittest.TestCase):
         fileutil.rmtree(self.tmpdir)
 
     def test_gzip_original_filename_shell_injection(self):
-        """A gzip FNAME with shell metacharacters is quoted, not executed."""
+        """A gzip FNAME with shell metacharacters is not run through a shell."""
         archive = os.path.join(self.tmpdir, "evil.gz")
         marker = os.path.join(self.tmpdir, "PWNED")
         os.makedirs(self.outdir, exist_ok=True)
@@ -56,11 +56,15 @@ class SecurityTest(unittest.TestCase):
         cmdlist, kwargs = gzip.extract_gzip(
             archive, None, "gzip", 0, False, self.outdir
         )
-        self.assertTrue(kwargs["shell"])
-        cmd = " ".join(cmdlist)
-        # the target name is single-quoted as a whole
-        self.assertIn(os.path.join(self.outdir, "PWNED;y"), cmd)
-        self.assertRegex(cmd, r"> '[^']*PWNED;y'$")
+        # no shell is used; output is written to a file via stdout_file
+        self.assertNotIn("shell", kwargs)
+        self.assertIn("stdout_file", kwargs)
+        # the output filename stays within the extraction directory
+        self.assertTrue(
+            fileutil.is_within_directory(self.outdir, kwargs["stdout_file"])
+        )
+        # no shell redirection operator is part of the command
+        self.assertNotIn(">", cmdlist)
         self.assertFalse(os.path.exists(marker))
 
     def test_gzip_original_filename_shell_injection_end_to_end(self):

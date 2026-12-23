@@ -15,7 +15,7 @@
 """Archive commands for the xz program."""
 
 from . import extract_singlefile_standard, test_singlefile_standard
-from .. import fileutil, util
+from .. import fileutil
 
 
 extract_xz = extract_singlefile_standard
@@ -34,25 +34,22 @@ def list_xz(archive, compression, cmd, verbosity, interactive):
 
 def create_xz(archive, compression, cmd, verbosity, interactive, filenames):
     """Create an XZ archive."""
-    cmdlist = [util.shell_quote(cmd)]
+    cmdlist = [cmd]
     if verbosity > 1:
         cmdlist.append('-v')
     cmdlist.extend(['-c', '--'])
-    cmdlist.extend([util.shell_quote(x) for x in filenames])
-    cmdlist.extend(['>', util.shell_quote(archive)])
-    return (cmdlist, {'shell': True})
+    cmdlist.extend(filenames)
+    return (cmdlist, {'stdout_file': archive})
 
 
 def extract_lzma(archive, compression, cmd, verbosity, interactive, outdir):
     """Extract an LZMA archive."""
-    cmdlist = [util.shell_quote(cmd), '--format=lzma']
+    cmdlist = [cmd, '--format=lzma']
     if verbosity > 1:
         cmdlist.append('-v')
     outfile = fileutil.get_single_outfile(outdir, archive)
-    cmdlist.extend(
-        ['-c', '-d', '--', util.shell_quote(archive), '>', util.shell_quote(outfile)]
-    )
-    return (cmdlist, {'shell': True})
+    cmdlist.extend(['-c', '-d', '--', archive])
+    return (cmdlist, {'stdout_file': outfile})
 
 
 def test_lzma(archive, compression, cmd, verbosity, interactive):
@@ -66,10 +63,9 @@ def test_lzma(archive, compression, cmd, verbosity, interactive):
 
 def create_lzma(archive, compression, cmd, verbosity, interactive, filenames):
     """Create an LZMA archive."""
-    cmdlist = [util.shell_quote(cmd), '--format=lzma']
+    cmdlist = [cmd, '--format=lzma']
     if verbosity > 1:
         cmdlist.append('-v')
     cmdlist.extend(['-c', '--'])
-    cmdlist.extend([util.shell_quote(x) for x in filenames])
-    cmdlist.extend(['>', util.shell_quote(archive)])
-    return (cmdlist, {'shell': True})
+    cmdlist.extend(filenames)
+    return (cmdlist, {'stdout_file': archive})

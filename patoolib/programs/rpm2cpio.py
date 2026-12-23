@@ -26,20 +26,18 @@ def extract_rpm(archive, compression, cmd, verbosity, interactive, outdir):
         raise util.PatoolError(
             "cpio(1) is required for rpm2cpio extraction; please install it"
         )
-    path = util.shell_quote(os.path.abspath(archive))
-    cmdlist = [
-        util.shell_quote(cmd),
-        path,
-        "|",
-        util.shell_quote(cpio),
+    rpmcmd = [cmd, os.path.abspath(archive)]
+    cpiocmd = [
+        cpio,
         '--extract',
         '--make-directories',
         '--preserve-modification-time',
         '--no-absolute-filenames',
         '--force-local',
         '--nonmatching',
-        r'"*\.\.*"',
+        r'*\.\.*',
     ]
     if verbosity > 1:
-        cmdlist.append('-v')
-    return (cmdlist, {'cwd': outdir, 'shell': True})
+        cpiocmd.append('-v')
+    stages = [(rpmcmd, {}), (cpiocmd, {'cwd': outdir})]
+    return (stages, {'pipeline': True})

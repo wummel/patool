@@ -32,17 +32,6 @@ class UtilTest(unittest.TestCase):
         except Exception as exc:
             log.log_internal_error(exc)
 
-    def test_quote_unix(self):
-        """Test util.shell_quote_unix()"""
-        self.assertEqual(util.shell_quote_unix("a b"), "'a b'")
-        self.assertRaises(ValueError, util.shell_quote_unix, "fi\x00le")
-
-    def test_quote_nt(self):
-        """Test util.shell_quote_nt()"""
-        self.assertEqual(util.shell_quote_nt("a b"), '"a b"')
-        for c in '%&()^!"<>|?*\t\n\\':
-            self.assertRaises(ValueError, util.shell_quote_nt, f"file{c}")
-
     def test_strlist_with_or(self):
         """Test util.strlist()"""
         alist = []
