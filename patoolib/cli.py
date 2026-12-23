@@ -54,6 +54,7 @@ def run_extract(args: argparse.Namespace) -> int:
                 outdir=args.outdir,
                 password=args.password,
                 format=args.format,
+                sandbox=args.sandbox,
             )
         except PatoolError as msg:
             log_error(f"error extracting {archive}: {msg}")
@@ -76,6 +77,7 @@ def run_list(args: argparse.Namespace) -> int:
                 interactive=args.interactive,
                 password=args.password,
                 format=args.format,
+                sandbox=args.sandbox,
             )
         except PatoolError as msg:
             log_error(f"error listing {archive}: {msg}")
@@ -94,6 +96,7 @@ def run_test(args: argparse.Namespace) -> int:
                 interactive=args.interactive,
                 password=args.password,
                 format=args.format,
+                sandbox=args.sandbox,
             )
         except PatoolError as msg:
             log_error(f"error testing {archive}: {msg}")
@@ -112,6 +115,7 @@ def run_create(args: argparse.Namespace) -> int:
             interactive=args.interactive,
             password=args.password,
             format=args.format,
+            sandbox=args.sandbox,
         )
     except PatoolError as msg:
         log_error(f"error creating {args.archive}: {msg}")
@@ -127,6 +131,7 @@ def run_diff(args: argparse.Namespace) -> int:
             args.archive2,
             verbosity=args.verbosity,
             interactive=args.interactive,
+            sandbox=args.sandbox,
         )
     except PatoolError as msg:
         log_error(
@@ -145,6 +150,7 @@ def run_search(args: argparse.Namespace) -> int:
             verbosity=args.verbosity,
             interactive=args.interactive,
             password=args.password,
+            sandbox=args.sandbox,
         )
     except PatoolError as msg:
         log_error(f"error searching {args.archive}: {msg}")
@@ -162,6 +168,7 @@ def run_repack(args: argparse.Namespace) -> int:
             verbosity=args.verbosity,
             interactive=args.interactive,
             password=args.password,
+            sandbox=args.sandbox,
         )
     except PatoolError as msg:
         log_error(f"error repacking {args.archive_src}: {msg}")
@@ -245,6 +252,12 @@ def create_argparser() -> argparse.ArgumentParser:
         '--format',
         help="archive format (e.g., 7z, tar, rar) - auto detected if not provided",
     )
+    parser_extract.add_argument(
+        '--sandbox',
+        action='store_true',
+        default=False,
+        help="run external archive programs inside a bubblewrap sandbox (requires the bwrap program)",
+    )
     parser_extract.add_argument('archive', nargs='+', help="an archive file")
     # list
     parser_list = subparsers.add_parser(
@@ -255,6 +268,12 @@ def create_argparser() -> argparse.ArgumentParser:
         '--format',
         help="archive format (e.g., 7z, tar, rar) - auto detected if not provided",
     )
+    parser_list.add_argument(
+        '--sandbox',
+        action='store_true',
+        default=False,
+        help="run external archive programs inside a bubblewrap sandbox (requires the bwrap program)",
+    )
     parser_list.add_argument('archive', nargs='+', help="an archive file")
     # create
     parser_create = subparsers.add_parser('create', help='create an archive')
@@ -262,6 +281,12 @@ def create_argparser() -> argparse.ArgumentParser:
     parser_create.add_argument(
         '--format',
         help="archive format (e.g., 7z, tar, rar) - auto detected if not provided",
+    )
+    parser_create.add_argument(
+        '--sandbox',
+        action='store_true',
+        default=False,
+        help="run external archive programs inside a bubblewrap sandbox (requires the bwrap program)",
     )
     parser_create.add_argument(
         'archive',
@@ -279,17 +304,35 @@ def create_argparser() -> argparse.ArgumentParser:
         '--format',
         help="archive format (e.g., 7z, tar, rar) - auto detected if not provided",
     )
+    parser_test.add_argument(
+        '--sandbox',
+        action='store_true',
+        default=False,
+        help="run external archive programs inside a bubblewrap sandbox (requires the bwrap program)",
+    )
     parser_test.add_argument('archive', nargs='+', help='an archive file')
     # repack
     parser_repack = subparsers.add_parser(
         'repack', help='repack an archive to a different format'
     )
     parser_repack.add_argument('--password', help="password for encrypted files")
+    parser_repack.add_argument(
+        '--sandbox',
+        action='store_true',
+        default=False,
+        help="run external archive programs inside a bubblewrap sandbox (requires the bwrap program)",
+    )
     parser_repack.add_argument('archive_src', help='source archive file')
     parser_repack.add_argument('archive_dst', help='target archive file')
     # diff
     parser_diff = subparsers.add_parser(
         'diff', help='show differences between two archives'
+    )
+    parser_diff.add_argument(
+        '--sandbox',
+        action='store_true',
+        default=False,
+        help="run external archive programs inside a bubblewrap sandbox (requires the bwrap program)",
     )
     parser_diff.add_argument('archive1', help='the first archive file')
     parser_diff.add_argument('archive2', help='the second archive file')
@@ -298,12 +341,32 @@ def create_argparser() -> argparse.ArgumentParser:
         'search', help="search contents of archive members"
     )
     parser_search.add_argument('--password', help="password for encrypted files")
+    parser_search.add_argument(
+        '--sandbox',
+        action='store_true',
+        default=False,
+        help="run external archive programs inside a bubblewrap sandbox (requires the bwrap program)",
+    )
     parser_search.add_argument('pattern', help='the grep(1) compatible search pattern')
     parser_search.add_argument('archive', help='the archive file')
     # formats
-    subparsers.add_parser('formats', help="show supported archive formats")
+    parser_formats = subparsers.add_parser(
+        'formats', help="show supported archive formats"
+    )
+    parser_formats.add_argument(
+        '--sandbox',
+        action='store_true',
+        default=False,
+        help="run external archive programs inside a bubblewrap sandbox (requires the bwrap program)",
+    )
     # version
-    subparsers.add_parser('version', help="print version information")
+    parser_version = subparsers.add_parser('version', help="print version information")
+    parser_version.add_argument(
+        '--sandbox',
+        action='store_true',
+        default=False,
+        help="run external archive programs inside a bubblewrap sandbox (requires the bwrap program)",
+    )
     # optional bash completion
     try:
         import argcomplete  # noqa: PLC0415

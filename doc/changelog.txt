@@ -10,6 +10,9 @@
     ignore all other ones (ie. symlinks or device files).
   * [Feature] Use "grep -I" when comparing archive files with "patool diff".
     These commands are calling external tools "grep" and "diff"
+  * [Feature] Added a new --sandbox option to run external archive programs
+    inside a bubblewrap (bwrap) sandbox. Recommended when handling untrusted
+    archives.
   * [Bugfix] Allow password for the repack command.
   * [Bugfix] Added missing --password option to the "patool repack" command.
   * [Security] Do not preserve file ownership or setuid/setgid permissions when

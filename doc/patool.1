@@ -81,6 +81,14 @@ Files outside the output directory will never be created. This relies on
 archive program options to prevent unpacking of files with an absolute
 path name (e.g. \fB\-\-no\-absolute\-filenames\fP for \fBcpio(1)\fP).
 .PP
+All commands accept the \fB\-\-sandbox\fP option. When set, every external
+archive program is run inside a sandbox created with \fBbwrap(1)\fP (from the
+bubblewrap package). The \fBbwrap\fP executable must be installed; if it is
+missing, patool exits with an error. The sandbox restricts the archive
+programs to a read-only view of the system and only grants access to the
+archive file and the output or creation directory. Using this option is
+recommended when handling archives from untrusted sources.
+.PP
 The following commands are available.
 .SS extract
 \fBpatool\fP \fBextract\fP [\fB\-\-outdir\fP \fIdirectory\fP] [\fB\-\-password\fP \fIpassword\fP] <\fIarchive\fP>...

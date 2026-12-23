@@ -91,7 +91,11 @@ def redact_secrets(cmd: Sequence[str]) -> list[str]:
 
 
 def run(
-    cmd: Sequence[str], verbosity: int = 0, interactive: bool = True, **kwargs
+    cmd: Sequence[str],
+    verbosity: int = 0,
+    interactive: bool = True,
+    sandbox: Sequence[str] | None = None,
+    **kwargs,
 ) -> int:
     """Run command without error checking.
 
@@ -101,6 +105,8 @@ def run(
     untrusted filenames are never interpreted by a shell.
     @return: command return code
     """
+    if sandbox:
+        cmd = [*sandbox, *cmd]
     if verbosity >= 0:
         info = " ".join(map(repr, redact_secrets(cmd)))
         log_info(f"running {info}")
@@ -133,10 +139,14 @@ def run(
 
 
 def run_checked(
-    cmd: Sequence[str], ret_ok: Sequence[int] = (0,), interactive: bool = True, **kwargs
+    cmd: Sequence[str],
+    ret_ok: Sequence[int] = (0,),
+    interactive: bool = True,
+    sandbox: Sequence[str] | None = None,
+    **kwargs,
 ) -> int:
     """Run command and raise PatoolError on error."""
-    retcode = run(cmd, interactive=interactive, **kwargs)
+    retcode = run(cmd, interactive=interactive, sandbox=sandbox, **kwargs)
     if retcode not in ret_ok:
         msg = f"Command `{redact_secrets(cmd)}' returned non-zero exit status {retcode}"
         raise PatoolError(msg)
@@ -147,6 +157,7 @@ def run_pipeline(
     stages: Sequence[tuple[Sequence[str], dict]],
     verbosity: int = 0,
     interactive: bool = True,
+    sandbox: Sequence[str] | None = None,
 ) -> int:
     """Run a pipeline of commands without a shell.
 
@@ -161,8 +172,9 @@ def run_pipeline(
     with contextlib.ExitStack() as stack:
         prev_stdout = None
         for idx, (argv, stage_opts) in enumerate(stages):
+            stage_argv = [*sandbox, *argv] if sandbox else argv
             if verbosity >= 0:
-                info = " ".join(map(repr, redact_secrets(argv)))
+                info = " ".join(map(repr, redact_secrets(stage_argv)))
                 log_info(f"running {info}")
             stage_kwargs = dict(stage_opts)
             if run_under_pythonw():
@@ -187,7 +199,7 @@ def run_pipeline(
                 stage_kwargs["stdout"] = subprocess.DEVNULL
             if verbosity < -1:
                 stage_kwargs["stderr"] = subprocess.DEVNULL
-            proc = subprocess.Popen(argv, **stage_kwargs)
+            proc = subprocess.Popen(stage_argv, **stage_kwargs)
             processes.append(proc)
             if prev_stdout is not None:
                 # close the parent's copy of the previous stage's stdout
@@ -203,10 +215,11 @@ def run_checked_pipeline(
     stages: Sequence[tuple[Sequence[str], dict]],
     ret_ok: Sequence[int] = (0,),
     interactive: bool = True,
+    sandbox: Sequence[str] | None = None,
     **kwargs,
 ) -> int:
     """Run a pipeline and raise PatoolError on error."""
-    retcode = run_pipeline(stages, interactive=interactive, **kwargs)
+    retcode = run_pipeline(stages, interactive=interactive, sandbox=sandbox, **kwargs)
     if retcode not in ret_ok:
         msg = "Command `"
         msg += " | ".join(
