@@ -53,7 +53,7 @@ def create_zstd(archive, compression, cmd, verbosity, interactive, filenames):
             filename = filenames[0]
             with open(filename, 'rb') as srcfile:
                 if verbosity >= 1:
-                    log.log_info("compressing {filename} to ZstdFile({archive})")
+                    log.log_info(f"compressing {filename} to ZstdFile({archive})")
                 data = srcfile.read(READ_SIZE_BYTES)
                 while data:
                     zstdfile.write(data)
