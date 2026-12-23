@@ -286,8 +286,10 @@ def get_arc_format(arc_exe: str) -> str:
     return "freearc" if "FreeArc" in helptext else "arc"
 
 
-def strlist_with_or(alist: Sequence[str]) -> str:
+def strlist_with_or(alist: Sequence[str] | None) -> str:
     """Return comma separated string, and last entry appended with ' or '."""
+    if not alist:
+        return ""
     if len(alist) > 1:
         head = ", ".join(alist[:-1])
         tail = alist[-1]

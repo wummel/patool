@@ -55,6 +55,7 @@ class UtilTest(unittest.TestCase):
         self.assertEqual(util.strlist_with_or(alist), "test1 or test2")
         alist = ["test1", "test2", "test3"]
         self.assertEqual(util.strlist_with_or(alist), "test1, test2 or test3")
+        self.assertEqual(util.strlist_with_or(None), "")
 
     def test_redact_secrets(self):
         """Test util.redact_secrets()"""
