@@ -155,15 +155,13 @@ def shell_quote_unix(value: str) -> str:
 
 def shell_quote_nt(value: str) -> str:
     """Quote argument for Windows systems, suitable for filename creation."""
-    illegal_chars = '"<>|?*\t\n'
+    illegal_chars = '%"<>|?*\t\n'
     for c in illegal_chars:
         if c in value:
             raise ValueError(f"Cannot quote invalid character {c} in value {value!r}")
     if value.endswith("\\"):
         raise ValueError(f"Cannot quote invalid ending backslash in value {value!r}")
     quoted_value = value
-    # quote percent with leading percent
-    quoted_value = quoted_value.replace('%', '%%')
     # finally wrap in double quotes
     return f'"{quoted_value}"'
 

@@ -42,9 +42,8 @@ class UtilTest(unittest.TestCase):
         self.assertEqual(util.shell_quote_nt("a b"), '"a b"')
         for c in '&()^!':
             self.assertEqual(util.shell_quote_nt(f"a{c}{c} b"), f'"a{c}{c} b"')
-        for c in '"<>|?*\t\n\\':
+        for c in '%"<>|?*\t\n\\':
             self.assertRaises(ValueError, util.shell_quote_nt, f"file{c}")
-        self.assertEqual(util.shell_quote_nt("a%USER%b"), '"a%%USER%%b"')
 
     def test_strlist_with_or(self):
         """Test util.strlist()"""
