@@ -77,7 +77,8 @@ class ArchiveTest(unittest.TestCase):
         self._archive_extract(archive, check)
         # archive name relative to tmpdir
         relarchive = os.path.join("..", archive[len(basedir) + 1 :])
-        self._archive_extract(relarchive, check, verbosity=1)
+        for verbosity in self.verbosity_levels:
+            self._archive_extract(relarchive, check, verbosity=verbosity)
 
     def _archive_extract(self, archive, check, verbosity=0):
         """Extract an archive into a temporary directory and check its
