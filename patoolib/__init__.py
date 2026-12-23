@@ -402,6 +402,7 @@ ArchivePrograms: dict[str, dict[str | None, tuple[str, ...]]] = {
 }
 
 # List of programs by archive type, which don't support password use
+# The dictionary has format {ArchiveType: {ArchiveCommand: [ArchiveProgram...]}}
 NoPasswordSupportArchivePrograms: dict[str, dict[str | None, tuple[str, ...]]] = {
     'bzip2': {
         None: (
@@ -690,11 +691,7 @@ def check_program_compression(
     if not compression:
         return True
     # check if compression is supported
-    if program_supports_compression(command, program, exe, compression):
-        return True
-    comp_command = command if command == 'create' else 'extract'
-    comp_prog = find_archive_program(compression, comp_command, verbosity=verbosity)
-    return bool(comp_prog)
+    return program_supports_compression(command, program, exe, compression)
 
 
 def _remove_command_without_password_support(
