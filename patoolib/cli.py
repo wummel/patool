@@ -161,6 +161,7 @@ def run_repack(args: argparse.Namespace) -> int:
             args.archive_dst,
             verbosity=args.verbosity,
             interactive=args.interactive,
+            password=args.password,
         )
     except PatoolError as msg:
         log_error(f"error repacking {args.archive_src}: {msg}")
