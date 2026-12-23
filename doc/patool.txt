@@ -75,6 +75,15 @@ COMMANDS
            of  files  with  an  absolute  path  name   (e.g.   --no-ab‐
            solute-filenames for cpio(1)).
 
+       All commands accept the --sandbox option. When set, every exter‐
+       nal  archive  program  is  run  inside  a  sandbox  created with
+       bwrap(1) (from the bubblewrap  package).  The  bwrap  executable
+       must be installed; if it is missing, patool exits with an error.
+       The  sandbox  restricts the archive programs to a read-only view
+       of the system and only grants access to the archive file and the
+       output or creation directory. Using this option  is  recommended
+       when handling archives from untrusted sources.
+
        The following commands are available.
 
    extract

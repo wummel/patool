@@ -22,6 +22,7 @@ from collections.abc import Sequence
 from . import ArchiveMimetypes, ArchiveCompressions
 from .log import log_error, log_warning, log_info
 from .util import find_program, backtick
+from .sandbox import sandbox_command
 
 
 # internal MIME database
@@ -101,14 +102,14 @@ def add_mimetype(mimedb: mimetypes.MimeTypes, mimetype: str, extension: str) -> 
 
 
 @functools.cache
-def guess_mime(filename: str) -> tuple[str | None, str | None]:
+def guess_mime(filename: str, sandbox: bool = False) -> tuple[str | None, str | None]:
     """Guess the MIME type of given filename using file(1) and if that
     fails by looking at the filename extension with the Python mimetypes
     module.
 
     The result of this function is cached.
     """
-    mime, encoding = guess_mime_file(filename)
+    mime, encoding = guess_mime_file(filename, sandbox=sandbox)
     if mime is None:
         # fall back to guessing archive type by file extension
         mime, encoding = guess_mime_mimedb(filename)
@@ -163,7 +164,9 @@ def guess_mime_mimedb(filename: str) -> tuple[str | None, str | None]:
     return mime, encoding
 
 
-def guess_mime_file(filename: str) -> tuple[str | None, str | None]:
+def guess_mime_file(
+    filename: str, sandbox: bool = False
+) -> tuple[str | None, str | None]:
     """Determine MIME type of filename with file(1):
      (a) using `file --brief --mime-type`
      (b) using `file --brief` and look at the result string
@@ -176,9 +179,9 @@ def guess_mime_file(filename: str) -> tuple[str | None, str | None]:
     if os.path.isfile(filename):
         file_prog = find_program("file")
         if file_prog is not None:
-            mime, encoding = guess_mime_file_mime(file_prog, filename)
+            mime, encoding = guess_mime_file_mime(file_prog, filename, sandbox=sandbox)
             if mime is None:
-                mime = guess_mime_file_text(file_prog, filename)
+                mime = guess_mime_file_text(file_prog, filename, sandbox=sandbox)
                 encoding = None
         else:
             log_info(
@@ -229,13 +232,17 @@ def guess_mime_file(filename: str) -> tuple[str | None, str | None]:
 
 
 def guess_mime_file_mime(
-    file_prog: str, filename: str
+    file_prog: str, filename: str, sandbox: bool = False
 ) -> tuple[str | None, str | None]:
     """Determine MIME type of filename with file(1) and --mime option.
     @return: tuple (mime, encoding)
     """
     mime, encoding = None, None
+    if sandbox:
+        filename = os.path.abspath(filename)
     cmd = [file_prog, "--brief", "--mime-type", filename]
+    if sandbox:
+        cmd = sandbox_command(mounts_ro=[filename]) + cmd
     try:
         mime = backtick(cmd).strip()
     except OSError as err:
@@ -298,9 +305,15 @@ FileText2Mime: dict[str, str] = {
 }
 
 
-def guess_mime_file_text(file_prog: str, filename: str) -> str | None:
+def guess_mime_file_text(
+    file_prog: str, filename: str, sandbox: bool = False
+) -> str | None:
     """Determine MIME type of filename with file(1)."""
+    if sandbox:
+        filename = os.path.abspath(filename)
     cmd = [file_prog, "--brief", filename]
+    if sandbox:
+        cmd = sandbox_command(mounts_ro=[filename]) + cmd
     try:
         output = backtick(cmd).strip()
     except OSError as err:
