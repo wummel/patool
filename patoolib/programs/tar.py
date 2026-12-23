@@ -23,6 +23,8 @@ def extract_tar(archive, compression, cmd, verbosity, interactive, outdir):
     """Extract a TAR archive."""
     cmdlist = [cmd, '--extract']
     cmdlist.extend(get_tar_opts(cmd, compression, verbosity))
+    cmdlist.append("--no-same-owner")
+    cmdlist.append("--no-same-permissions")
     cmdlist.extend(["--file", archive, '--directory', outdir])
     return cmdlist
 
