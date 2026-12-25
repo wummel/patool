@@ -823,7 +823,7 @@ def run_archive_cmdlist(
         cmdlist, runkwargs = archive_cmdlist
     else:
         cmdlist, runkwargs = archive_cmdlist, {}
-    if runkwargs.pop('pipeline', False):
+    if runkwargs.pop('pipeline', False):  # ty: ignore[missing-union-attribute]
         # a pipeline is a list of (argv, kwargs) stages
         return util.run_checked_pipeline(
             cmdlist,  # ty: ignore[invalid-argument-type]
@@ -833,7 +833,7 @@ def run_archive_cmdlist(
             **runkwargs,  # ty: ignore[invalid-argument-type]
         )
     return util.run_checked(
-        cmdlist,
+        cmdlist,  # ty: ignore[invalid-argument-type]
         verbosity=verbosity,
         interactive=interactive,
         sandbox=sandbox,
