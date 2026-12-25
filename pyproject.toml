@@ -18,7 +18,7 @@ dev = [
   # for upgrading the version number
   "bump2version==1.0.1",
   # Sphinx plugin for markdown parsing
-  "myst-parser==5.2.0",
+  "myst-parser==5.2.1",
   # test optional functionality
   "patool[argcompletion]",
   # for testing
@@ -30,7 +30,7 @@ dev = [
   # check for new packages
   "python-update-checker==1.5.0",
   # for python code linting
-  "ruff==0.17.7",
+  "ruff==0.17.8",
   # Markdown style checking and formatting
   "rumdl==0.4.2",
   # for using setuptools.setup() in setup.py
@@ -40,7 +40,7 @@ dev = [
   # reformat toml files
   "tombi==1.12.0",
   # for python type checking
-  "ty==1.4.0",
+  "ty==1.5.0",
   # for generating a Python .whl file
   "wheel==0.48.0",
   # for auditing github actions
@@ -53,8 +53,8 @@ build-backend = "setuptools_reproducible"
 
 [tool.project]
 # pin versions of Python and uv for development
-python_version_dev = "3.14.10"
-uv_version_dev = "0.13.13"
+python_version_dev = "3.14.11"
+uv_version_dev = "0.14.0"
 
 [tool.ty.environment]
 # patool uses some imports and attributes that are only available on windows
