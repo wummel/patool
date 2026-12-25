@@ -59,9 +59,7 @@ def check_safe_output_file(filename):
         try:
             unsafe = _is_unsafe_entry(filename)
         except OSError as err:
-            raise PatoolError(
-                f"cannot check output file `{filename}': {err}"
-            ) from err
+            raise PatoolError(f"cannot check output file `{filename}': {err}") from err
         if unsafe:
             raise PatoolError(
                 f"output file `{filename}' is a symbolic link or special file, refusing to extract"
