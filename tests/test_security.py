@@ -97,3 +97,101 @@ class SecurityTest(unittest.TestCase):
         make_gzip_with_name(b"..\\..\\escape", b"data\n", archive)
         outfile = gzip.get_original_filename("gzip", self.outdir, archive)
         self.assertTrue(fileutil.is_within_directory(self.outdir, outfile))
+
+    def test_gzip_output_does_not_follow_symlink(self):
+        """A pre-existing symlink in the output directory is not followed."""
+        victim = os.path.join(self.tmpdir, "victim.txt")
+        with open(victim, "w") as f:
+            f.write("original")
+        archive = os.path.join(self.tmpdir, "evil.gz")
+        make_gzip_with_name(b"evil", b"PWNED\n", archive)
+        os.symlink(victim, os.path.join(self.outdir, "evil"))
+        _cmdlist, kwargs = gzip.extract_gzip(
+            archive, None, "gzip", 0, False, self.outdir
+        )
+        # the symlink is not used as output target
+        self.assertNotEqual(
+            os.path.realpath(kwargs["stdout_file"]), os.path.realpath(victim)
+        )
+        self.assertFalse(os.path.islink(kwargs["stdout_file"]))
+        self.assertTrue(
+            fileutil.is_within_directory(self.outdir, kwargs["stdout_file"])
+        )
+
+    def test_gzip_output_does_not_follow_dangling_symlink(self):
+        """A dangling symlink in the output directory is not followed."""
+        victim = os.path.join(self.tmpdir, "victim.txt")
+        archive = os.path.join(self.tmpdir, "evil.gz")
+        make_gzip_with_name(b"evil", b"PWNED\n", archive)
+        os.symlink(victim, os.path.join(self.outdir, "evil"))
+        _cmdlist, kwargs = gzip.extract_gzip(
+            archive, None, "gzip", 0, False, self.outdir
+        )
+        self.assertNotEqual(
+            os.path.abspath(kwargs["stdout_file"]), os.path.join(self.outdir, "evil")
+        )
+        self.assertTrue(
+            fileutil.is_within_directory(self.outdir, kwargs["stdout_file"])
+        )
+        self.assertFalse(os.path.islink(kwargs["stdout_file"]))
+
+    def test_gzip_output_symlink_named_after_archive(self):
+        """A symlink matching the default output name is not followed."""
+        victim = os.path.join(self.tmpdir, "victim.txt")
+        with open(victim, "w") as f:
+            f.write("original")
+        archive = os.path.join(self.tmpdir, "data.gz")
+        make_gzip_with_name(b"ignored", b"PWNED\n", archive)
+        os.symlink(victim, os.path.join(self.outdir, "data"))
+        _cmdlist, kwargs = gzip.extract_gzip(
+            archive, None, "gzip", 0, False, self.outdir
+        )
+        self.assertNotEqual(
+            os.path.realpath(kwargs["stdout_file"]), os.path.realpath(victim)
+        )
+        self.assertTrue(
+            fileutil.is_within_directory(self.outdir, kwargs["stdout_file"])
+        )
+
+    def test_check_safe_output_file_rejects_symlink(self):
+        """check_safe_output_file rejects symlinks and special files."""
+        victim = os.path.join(self.tmpdir, "victim.txt")
+        link = os.path.join(self.outdir, "link")
+        os.symlink(victim, link)
+        with self.assertRaises(util.PatoolError):
+            fileutil.check_safe_output_file(link)
+        fifo = os.path.join(self.outdir, "fifo")
+        os.mkfifo(fifo)
+        with self.assertRaises(util.PatoolError):
+            fileutil.check_safe_output_file(fifo)
+        regular = os.path.join(self.outdir, "regular")
+        with open(regular, "w") as f:
+            f.write("ok")
+        fileutil.check_safe_output_file(regular)
+
+    @needs_program('gzip')
+    def test_gzip_output_symlink_end_to_end(self):
+        """Extracting over a pre-existing symlink leaves the target intact."""
+        victim = os.path.join(self.tmpdir, "victim.txt")
+        with open(victim, "w") as f:
+            f.write("original")
+        archive = os.path.join(self.tmpdir, "evil.gz")
+        make_gzip_with_name(b"evil", b"PWNED\n", archive)
+        os.symlink(victim, os.path.join(self.outdir, "evil"))
+        oldcwd = os.getcwd()
+        os.chdir(self.tmpdir)
+        try:
+            extract_archive(
+                archive,
+                verbosity=-2,
+                interactive=False,
+                outdir=self.outdir,
+                program="gzip",
+            )
+        except util.PatoolError:
+            pass
+        finally:
+            os.chdir(oldcwd)
+        with open(victim) as f:
+            self.assertEqual(f.read(), "original")
+        self.assertTrue(os.path.exists(os.path.join(self.outdir, "evil1")))

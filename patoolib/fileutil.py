@@ -53,6 +53,21 @@ def check_archive_filelist(filenames: Sequence[str]) -> None:
         check_existing_filename(filename, onlyfiles=False)
 
 
+def check_safe_output_file(filename):
+    """Check if given filename is a regular file."""
+    if os.path.lexists(filename):
+        try:
+            unsafe = _is_unsafe_entry(filename)
+        except OSError as err:
+            raise PatoolError(
+                f"cannot check output file `{filename}': {err}"
+            ) from err
+        if unsafe:
+            raise PatoolError(
+                f"output file `{filename}' is a symbolic link or special file, refusing to extract"
+            )
+
+
 def set_mode(filename: str, flags: int) -> None:
     """Set mode flags for given filename if not already set."""
     try:
@@ -91,13 +106,19 @@ def stripext(filename: str) -> str:
 
 
 def get_single_outfile(directory: str, archive: str, extension: str = "") -> str:
-    """Get output filename if archive is in a single file format like gzip."""
+    """Get output filename if archive is in a single file format like gzip.
+
+    Existing files, symbolic links (including dangling ones) and special
+    files are never reused as output targets so that writing the extracted
+    data cannot follow a link outside the extraction directory or overwrite
+    an existing entry.
+    """
     outfile = os.path.join(directory, stripext(archive))
-    if os.path.exists(outfile + extension):
-        # prevent overwriting existing files
+    if os.path.lexists(outfile + extension):
+        # prevent overwriting existing files and following symbolic links
         i = 1
         newfile = f"{outfile}{i}"
-        while os.path.exists(newfile + extension):
+        while os.path.lexists(newfile + extension):
             i += 1
             newfile = f"{outfile}{i}"
         outfile = newfile

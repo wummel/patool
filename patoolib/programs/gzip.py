@@ -52,7 +52,10 @@ def get_original_filename(cmd, outdir, archive):
             # avoid overwriting the original archive with the same name
             if os.path.normcase(basefilename) != os.path.normcase(basearchive):
                 candidate = os.path.abspath(os.path.join(outdir, basefilename))
-                if fileutil.is_within_directory(outdir, candidate):
+                # Use lexists so that dangling symlinks are rejected as well.
+                if not os.path.lexists(candidate) and fileutil.is_within_directory(
+                    outdir, candidate
+                ):
                     outfile = candidate
                 else:
                     log.log_error(
@@ -60,6 +63,7 @@ def get_original_filename(cmd, outdir, archive):
                     )
     except (OSError, subprocess.CalledProcessError) as err:
         log.log_error(f"could not run {cmd}: {err}")
+    fileutil.check_safe_output_file(outfile)
     return outfile
 
 
