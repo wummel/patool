@@ -3,18 +3,15 @@
     on archives which contain symbolic links or special device files.
   * [Security] Use "--" to terminate option parsing for grep and diff for
     the commands "patool search" and "patool diff".
-  * [Security] Replace passwords in log output when using the --password option.
+  * [Security] Mostly replace passwords in log output when using the --password option
+    (there are still cases when password are printed in log output though).
   * [Security] Inspect archive members when extracting zip archives with the
     Python zipfile module. Do not extract files pointing outside the extraction directory.
   * [Security] Only change ownership of regular files when making extracted files user readable,
     ignore all other ones (ie. symlinks or device files).
-  * [Feature] Use "grep -I" when comparing archive files with "patool diff".
-    These commands are calling external tools "grep" and "diff"
-  * [Feature] Added a new --sandbox option to run external archive programs
+  * [Security] Added a new --sandbox option to run external archive programs
     inside a bubblewrap (bwrap) sandbox. Recommended when handling untrusted
     archives.
-  * [Bugfix] Allow password for the repack command.
-  * [Bugfix] Added missing --password option to the "patool repack" command.
   * [Security] Do not preserve file ownership or setuid/setgid permissions when
     extracting tar archives with "tar", "bsdtar" or "star" by using --no-same-owner
     and --no-same-permissions options.
@@ -28,6 +25,9 @@
   * [Security] Do not use a shell to run archive programs anymore. Archive file names
     are passed directly as arguments, and input/output redirection is handled without
     a shell, preventing shell command injection.
+  * [Bugfix] Added missing --password option to the "patool repack" command.
+  * [Feature] Use "grep -I" when comparing archive files with "patool diff" to avoid matching
+    binary data.
 
 4.1.0 (released 04.09.2026)
   * [Bugfix] Add more invalid characters for Windows filenames.
@@ -48,11 +48,13 @@
     Closes: GH bug #191
     Closes: GH bug #194
   * [Security] Fix quoting of shell arguments on Windows systems 
+    Fixes: CVE-2026-106057
 
 4.0.5 (released 18.05.2026)
   * [Security] Fix generation of files and directories outside
     the given extraction directory when extracting TAR (.tar) archives
     with the Python tarfile module for Python < 3.12.
+    Fixes: CVE-2026-29509
   * [Feature] Expose the format option in CLI and API to bypass automatic
     format detection, ie. "patool list archive --format 7z".
     Thanks jpsnyder for the patch and pull request.
