@@ -9,7 +9,7 @@ import sys
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = "patool"
-version = "4.1.0"
+version = "5.0.0"
 author = "Bastian Kleineidam"
 copyright = '2025 ' + author
 
