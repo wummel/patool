@@ -1,4 +1,4 @@
-5.0.0 (released xx.xx.xxxx)
+5.0.0 (released 25.12.2026)
   * [Security] The commands "patool search" and "patool diff" refuse to run
     on archives which contain symbolic links or special device files.
   * [Security] Use "--" to terminate option parsing for grep and diff for
