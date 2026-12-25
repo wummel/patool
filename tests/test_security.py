@@ -20,7 +20,7 @@ import unittest
 import zlib
 from patoolib import extract_archive, fileutil, util
 from patoolib.programs import gzip
-from . import needs_program
+from . import needs_program, needs_os
 
 
 def make_gzip_with_name(filename, content, outfile):
@@ -153,6 +153,7 @@ class SecurityTest(unittest.TestCase):
             fileutil.is_within_directory(self.outdir, kwargs["stdout_file"])
         )
 
+    @needs_os('posix')
     def test_check_safe_output_file_rejects_symlink(self):
         """check_safe_output_file rejects symlinks and special files."""
         victim = os.path.join(self.tmpdir, "victim.txt")
@@ -161,7 +162,7 @@ class SecurityTest(unittest.TestCase):
         with self.assertRaises(util.PatoolError):
             fileutil.check_safe_output_file(link)
         fifo = os.path.join(self.outdir, "fifo")
-        os.mkfifo(fifo)
+        os.mkfifo(fifo)  # ty: ignore[missing-attribute]  (POSIX only, ty checks win32)
         with self.assertRaises(util.PatoolError):
             fileutil.check_safe_output_file(fifo)
         regular = os.path.join(self.outdir, "regular")
