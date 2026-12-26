@@ -46,7 +46,7 @@ def get_original_filename(cmd, outdir, archive):
         lines = output.splitlines()
         values = lines[1].split()
         baseoutfile = os.path.basename(outfile)
-        basefilename = os.path.basename(values[-1])
+        basefilename = os.path.basename(values[-1].strip("'"))
         if os.path.normcase(baseoutfile) != os.path.normcase(basefilename):
             basearchive = os.path.basename(archive)
             # avoid overwriting the original archive with the same name
